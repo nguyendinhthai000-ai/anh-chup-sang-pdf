@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Ảnh sang PDF — Nén siêu nhẹ chuẩn tài liệu</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- jsPDF CDN (cdnjs) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-blue-100 selection:text-blue-900 min-h-screen flex flex-col">
+
+  <!-- ==================== STICKY HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <!-- App Icon -->
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm shadow-blue-600/20 shrink-0">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-6 4h4" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">Ảnh sang PDF</h1>
+          <p class="text-xs text-slate-500 truncate">Nén siêu nhẹ như xuất từ Google Docs</p>
+        </div>
+      </div>
+
+      <!-- Privacy Badge -->
+      <div class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/70 text-emerald-700 text-xs font-medium shrink-0">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+        <span>100% trên thiết bị</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== GLOBAL DRAG & DROP OVERLAY (DESKTOP) ==================== -->
+  <div id="dragOverlay" class="fixed inset-0 z-50 bg-blue-600/15 backdrop-blur-sm hidden items-center justify-center p-6 pointer-events-none">
+    <div class="bg-white rounded-3xl border-2 border-dashed border-blue-500 p-8 sm:p-12 text-center shadow-2xl max-w-md w-full">
+      <div class="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-4">
+        <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+        </svg>
+      </div>
+      <p class="text-lg font-bold text-slate-900">Thả ảnh vào đây</p>
+      <p class="text-sm text-slate-500 mt-1">Ảnh sẽ được thêm ngay vào danh sách xuất PDF</p>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-3 sm:px-6 pt-4 pb-36 space-y-4">
+
+    <!-- Privacy Notice Strip -->
+    <div class="flex items-start gap-2.5 px-3.5 py-2.5 rounded-2xl bg-blue-50/70 border border-blue-100 text-xs sm:text-sm text-blue-900">
+      <svg class="w-4 h-4 text-blue-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+      </svg>
+      <p class="leading-relaxed">
+        <span class="font-semibold">Bảo mật tuyệt đối:</span> Xử lý trực tiếp trên thiết bị của bạn, không tải ảnh lên máy chủ.
+      </p>
+    </div>
+
+    <!-- Hidden File Input (Supports multiple images from mobile gallery) -->
+    <input
+      type="file"
+      id="fileInput"
+      accept="image/*"
+      multiple
+      class="hidden"
+    />
+
+    <!-- ==================== UPLOAD ZONE / EMPTY STATE ==================== -->
+    <section id="emptyUploadZone" class="bg-white rounded-3xl border-2 border-dashed border-slate-300 hover:border-blue-400 active:scale-[0.99] transition-all p-6 sm:p-10 text-center shadow-sm cursor-pointer">
+      <div class="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-4">
+        <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+      </div>
+      <h2 class="text-base sm:text-lg font-bold text-slate-900">Chọn nhiều ảnh từ thư viện</h2>
+      <p class="text-xs sm:text-sm text-slate-500 mt-1.5 max-w-md mx-auto leading-relaxed">
+        Chạm vào đây để chọn ảnh trên điện thoại hoặc kéo thả ảnh trên máy tính. Hỗ trợ ghép mượt mà 20–50+ ảnh.
+      </p>
+      <button
+        type="button"
+        id="emptySelectBtn"
+        class="mt-5 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm shadow-md shadow-blue-600/20 transition-colors"
+      >
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span>Chọn ảnh ngay</span>
+      </button>
+    </section>
+
+    <!-- ==================== IMAGE IMPORTING INDICATOR ==================== -->
+    <div id="importingBanner" class="hidden items-center gap-3 px-4 py-3 rounded-2xl bg-white border border-blue-200 shadow-sm text-sm text-slate-700">
+      <svg class="w-5 h-5 text-blue-600 animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+      </svg>
+      <span id="importingText" class="font-medium">Đang tải ảnh xem trước...</span>
+    </div>
+
+    <!-- ==================== IMAGE LIST MANAGEMENT SECTION ==================== -->
+    <section id="imageListSection" class="hidden space-y-3">
+      <!-- Toolbar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl border border-slate-200/80 px-3.5 py-2.5 shadow-sm">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold" id="imageCountBadge">0 ảnh</span>
+          <span class="text-xs text-slate-500 font-medium truncate" id="totalOriginalSizeLabel">0 MB gốc</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="addMoreBtn"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs font-semibold transition-colors shadow-sm"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Thêm ảnh</span>
+          </button>
+
+          <button
+            type="button"
+            id="clearAllBtn"
+            class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 active:bg-rose-200 text-rose-600 text-xs font-semibold transition-colors"
+            title="Xóa toàn bộ ảnh"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            <span>Xóa tất cả</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Responsive Grid/List of Images -->
+      <div id="imageGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Image cards dynamically rendered here -->
+      </div>
+    </section>
+
+    <!-- ==================== PROGRESS CARD (SHOWN DURING EXPORT) ==================== -->
+    <section id="progressCard" class="hidden bg-white rounded-3xl border border-blue-200 p-5 shadow-md space-y-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+          </div>
+          <p id="progressStatusText" class="text-sm font-semibold text-slate-800 truncate">Đang nén &amp; ghép ảnh 0/0...</p>
+        </div>
+        <span id="progressPercent" class="text-sm font-bold text-blue-600 tabular-nums shrink-0">0%</span>
+      </div>
+
+      <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+        <div id="progressBarFill" class="h-full bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full transition-all duration-200 w-0"></div>
+      </div>
+
+      <p class="text-xs text-slate-500">Vui lòng giữ màn hình mở trong giây lát. Hệ thống đang tối ưu bộ nhớ cho từng ảnh.</p>
+    </section>
+
+    <!-- ==================== RESULT COMPARISON CARD ==================== -->
+    <section id="resultCard" class="hidden bg-white rounded-3xl border border-emerald-200 shadow-md overflow-hidden">
+      <div class="bg-gradient-to-r from-emerald-50 to-teal-50/70 px-5 py-4 border-b border-emerald-100 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-emerald-950">Xuất file PDF thành công!</h3>
+            <p id="resultFileName" class="text-xs text-emerald-700 font-medium truncate max-w-[200px] sm:max-w-xs">tai-lieu.pdf</p>
+          </div>
+        </div>
+        <span id="resultSavedBadge" class="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-sm shrink-0">
+          -0%
+        </span>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Size Comparison Grid -->
+        <div class="grid grid-cols-3 items-center gap-2 bg-slate-50 rounded-2xl p-3.5 border border-slate-100 text-center">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Ảnh gốc</p>
+            <p id="resultOrigSize" class="text-sm sm:text-base font-bold text-slate-700 mt-0.5 tabular-nums">0 MB</p>
+          </div>
+
+          <div class="flex flex-col items-center justify-center text-emerald-600">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+            <span id="resultPageCount" class="text-[11px] font-medium text-slate-500 mt-0.5">0 trang</span>
+          </div>
+
+          <div>
+            <p class="text-[11px] uppercase tracking-wider font-semibold text-emerald-600">File PDF</p>
+            <p id="resultPdfSize" class="text-sm sm:text-base font-bold text-emerald-700 mt-0.5 tabular-nums">0 MB</p>
+          </div>
+        </div>
+
+        <p id="resultSummaryNote" class="text-xs text-slate-500 text-center">
+          File đã tự động tải về máy. Nếu trình duyệt chặn tải tự động, hãy bấm nút bên dưới.
+        </p>
+
+        <!-- Re-download & Share Actions -->
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <button
+            type="button"
+            id="redownloadBtn"
+            class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-sm shadow-sm transition-colors"
+          >
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Tải lại file PDF</span>
+          </button>
+
+          <button
+            type="button"
+            id="sharePdfBtn"
+            class="hidden flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-800 font-semibold text-sm transition-colors"
+          >
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+            </svg>
+            <span>Chia sẻ / Lưu vào Tệp</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== COMPRESSION & DOCUMENT SETTINGS ==================== -->
+    <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-4 sm:p-5 space-y-5">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+          </svg>
+        </div>
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">Tối ưu dung lượng &amp; Cài đặt PDF</h2>
+          <p class="text-xs text-slate-500">Nén ảnh bằng Canvas trước khi đóng gói để file nhẹ tối đa</p>
+        </div>
+      </div>
+
+      <!-- 1. Compression Presets -->
+      <div class="space-y-2">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Chế độ nén dung lượng</label>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="presetGroup">
+          <!-- Preset: Ultra Light -->
+          <button
+            type="button"
+            data-preset="ultralight"
+            class="preset-card text-left p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-blue-300 transition-all flex flex-col justify-between gap-1.5"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-bold text-slate-900">Siêu nhẹ</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">1240px • 60%</span>
+            </div>
+            <p class="text-xs text-slate-500 leading-snug">Chụp tài liệu, bài giảng, slide. Dung lượng cực nhỏ.</p>
+          </button>
+
+          <!-- Preset: Balanced (Default) -->
+          <button
+            type="button"
+            data-preset="balanced"
+            class="preset-card text-left p-3.5 rounded-2xl border-2 border-blue-600 bg-blue-50/50 transition-all flex flex-col justify-between gap-1.5 ring-2 ring-blue-600/15"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-bold text-blue-950">Cân bằng</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-600 text-white">Khuyên dùng</span>
+            </div>
+            <p class="text-xs text-slate-600 leading-snug">Nhẹ như Google Docs (1600px • 72%). Chữ rõ, gửi Zalo/Mail nhanh.</p>
+          </button>
+
+          <!-- Preset: Sharp -->
+          <button
+            type="button"
+            data-preset="sharp"
+            class="preset-card text-left p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-blue-300 transition-all flex flex-col justify-between gap-1.5"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-bold text-slate-900">Rõ nét</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">2200px • 85%</span>
+            </div>
+            <p class="text-xs text-slate-500 leading-snug">Giữ chi tiết cao cho ảnh màu, bản vẽ, chữ siêu nhỏ.</p>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Grayscale + Contrast Toggle -->
+      <div class="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+        <div class="min-w-0">
+          <label for="grayscaleToggle" class="text-sm font-semibold text-slate-800 block cursor-pointer">
+            Chuyển sang đen trắng / thang xám
+          </label>
+          <p class="text-xs text-slate-500 mt-0.5 leading-snug">
+            Giảm thêm dung lượng &amp; tăng nhẹ độ tương phản giúp văn bản dễ đọc hơn.
+          </p>
+        </div>
+
+        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+          <input type="checkbox" id="grayscaleToggle" class="sr-only peer" />
+          <div class="w-12 h-7 bg-slate-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-400 rounded-full peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-6 after:w-6 after:shadow-sm after:transition-all peer-checked:bg-blue-600"></div>
+        </label>
+      </div>
+
+      <!-- 3. Output File Name -->
+      <div class="space-y-1.5">
+        <label for="fileNameInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Tên file PDF đầu ra</label>
+        <div class="flex items-center rounded-2xl border border-slate-300 bg-white focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 overflow-hidden transition-all">
+          <input
+            type="text"
+            id="fileNameInput"
+            placeholder="Tai_lieu_PDF"
+            class="flex-1 px-3.5 py-2.5 text-sm font-medium text-slate-800 bg-transparent focus:outline-none min-w-0"
+          />
+          <span class="px-3.5 py-2.5 bg-slate-100 border-l border-slate-200 text-xs font-bold text-slate-500 select-none">.pdf</span>
+        </div>
+      </div>
+
+      <!-- 4. Page Format, Margin, Orientation -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+        <!-- Khổ giấy -->
+        <div class="space-y-1.5">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Khổ giấy</label>
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-100" id="pageSizeGroup">
+            <button type="button" data-value="a4" class="seg-btn py-2 px-2 rounded-xl text-xs font-semibold bg-white text-blue-700 shadow-sm transition-all">
+              A4
+            </button>
+            <button type="button" data-value="fit" class="seg-btn py-2 px-2 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900 transition-all">
+              Vừa khít ảnh
+            </button>
+          </div>
+        </div>
+
+        <!-- Lề trang -->
+        <div class="space-y-1.5">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Lề trang</label>
+          <div class="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-slate-100" id="marginGroup">
+            <button type="button" data-value="0" class="seg-btn py-2 px-1 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900 transition-all">
+              0mm
+            </button>
+            <button type="button" data-value="5" class="seg-btn py-2 px-1 rounded-xl text-xs font-semibold bg-white text-blue-700 shadow-sm transition-all">
+              5mm
+            </button>
+            <button type="button" data-value="10" class="seg-btn py-2 px-1 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900 transition-all">
+              10mm
+            </button>
+          </div>
+        </div>
+
+        <!-- Hướng trang -->
+        <div class="space-y-1.5">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Hướng trang</label>
+          <div class="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-slate-100" id="orientationGroup">
+            <button type="button" data-value="auto" class="seg-btn py-2 px-1 rounded-xl text-xs font-semibold bg-white text-blue-700 shadow-sm transition-all">
+              Tự động
+            </button>
+            <button type="button" data-value="p" class="seg-btn py-2 px-1 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900 transition-all">
+              Dọc
+            </button>
+            <button type="button" data-value="l" class="seg-btn py-2 px-1 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900 transition-all">
+              Ngang
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== STICKY BOTTOM ACTION BAR (ONE-HANDED MOBILE UX) ==================== -->
+  <div class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
+    <div class="max-w-3xl mx-auto px-3 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-3">
+      <!-- Status Summary -->
+      <div class="min-w-0">
+        <p id="bottomCountText" class="text-xs sm:text-sm font-bold text-slate-900 truncate">Chưa chọn ảnh</p>
+        <p id="bottomPresetText" class="text-[11px] sm:text-xs text-slate-500 truncate">Chế độ: Cân bằng • A4</p>
+      </div>
+
+      <!-- Primary Export CTA -->
+      <button
+        type="button"
+        id="exportPdfBtn"
+        disabled
+        class="inline-flex items-center justify-center gap-2 px-5 sm:px-7 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-bold text-sm shadow-lg shadow-blue-600/25 disabled:shadow-none transition-all shrink-0"
+      >
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        <span id="exportBtnLabel">Xuất file PDF</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRM CLEAR ALL MODAL ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+        </svg>
+      </div>
+      <div class="text-center">
+        <h3 class="text-base font-bold text-slate-900">Xóa tất cả ảnh?</h3>
+        <p class="text-sm text-slate-500 mt-1">Toàn bộ danh sách ảnh hiện tại sẽ bị gỡ bỏ khỏi trình tạo PDF.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button
+          type="button"
+          id="cancelClearBtn"
+          class="py-2.5 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors"
+        >
+          Hủy
+        </button>
+        <button
+          type="button"
+          id="confirmClearBtn"
+          class="py-2.5 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition-colors"
+        >
+          Xóa tất cả
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FULLSCREEN IMAGE PREVIEW MODAL ==================== -->
+  <div id="previewModal" class="fixed inset-0 z-50 hidden flex-col bg-slate-950/90 backdrop-blur-sm p-4">
+    <div class="flex items-center justify-between text-white max-w-3xl w-full mx-auto pb-3">
+      <div class="min-w-0">
+        <p id="previewTitle" class="text-sm font-bold truncate">Trang 1</p>
+        <p id="previewMeta" class="text-xs text-slate-300 truncate"></p>
+      </div>
+      <button
+        type="button"
+        id="closePreviewBtn"
+        class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
+        aria-label="Đóng xem trước"
+      >
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+    <div class="flex-1 flex items-center justify-center overflow-hidden">
+      <img
+        id="previewModalImg"
+        src=""
+        alt="Xem trước ảnh"
+        class="max-h-[80vh] max-w-full object-contain rounded-xl transition-transform duration-200"
+      />
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+  <div id="toastContainer" class="fixed top-16 inset-x-0 z-50 flex flex-col items-center gap-2 px-4 pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONFIGURATION & APPLICATION STATE
+      // =========================================================================
+      const COMPRESSION_PRESETS = {
+        ultralight: {
+          label: 'Siêu nhẹ',
+          maxDimension: 1240,
+          quality: 0.60,
+        },
+        balanced: {
+          label: 'Cân bằng',
+          maxDimension: 1600,
+          quality: 0.72,
+        },
+        sharp: {
+          label: 'Rõ nét',
+          maxDimension: 2200,
+          quality: 0.85,
+        },
+      };
+
+      const state = {
+        /**
+         * Array of image items:
+         * { id, file, name, size, thumbUrl, width, height, rotation }
+         */
+        images: [],
+        preset: 'balanced',
+        grayscale: false,
+        pageSize: 'a4',      // 'a4' | 'fit'
+        margin: 5,           // 0 | 5 | 10 (mm)
+        orientation: 'auto', // 'auto' | 'p' | 'l'
+        isImporting: false,
+        isExporting: false,
+        lastResult: null,    // { blob, url, fileName, pdfSize, originalSize, pageCount }
+        previewObjectUrl: null,
+      };
+
+      // =========================================================================
+      // 2. DOM REFERENCES
+      // =========================================================================
+      const els = {
+        fileInput: document.getElementById('fileInput'),
+        emptyUploadZone: document.getElementById('emptyUploadZone'),
+        emptySelectBtn: document.getElementById('emptySelectBtn'),
+        importingBanner: document.getElementById('importingBanner'),
+        importingText: document.getElementById('importingText'),
+        imageListSection: document.getElementById('imageListSection'),
+        imageGrid: document.getElementById('imageGrid'),
+        imageCountBadge: document.getElementById('imageCountBadge'),
+        totalOriginalSizeLabel: document.getElementById('totalOriginalSizeLabel'),
+        addMoreBtn: document.getElementById('addMoreBtn'),
+        clearAllBtn: document.getElementById('clearAllBtn'),
+        dragOverlay: document.getElementById('dragOverlay'),
+
+        presetGroup: document.getElementById('presetGroup'),
+        grayscaleToggle: document.getElementById('grayscaleToggle'),
+        fileNameInput: document.getElementById('fileNameInput'),
+        pageSizeGroup: document.getElementById('pageSizeGroup'),
+        marginGroup: document.getElementById('marginGroup'),
+        orientationGroup: document.getElementById('orientationGroup'),
+
+        progressCard: document.getElementById('progressCard'),
+        progressStatusText: document.getElementById('progressStatusText'),
+        progressPercent: document.getElementById('progressPercent'),
+        progressBarFill: document.getElementById('progressBarFill'),
+
+        resultCard: document.getElementById('resultCard'),
+        resultFileName: document.getElementById('resultFileName'),
+        resultSavedBadge: document.getElementById('resultSavedBadge'),
+        resultOrigSize: document.getElementById('resultOrigSize'),
+        resultPdfSize: document.getElementById('resultPdfSize'),
+        resultPageCount: document.getElementById('resultPageCount'),
+        resultSummaryNote: document.getElementById('resultSummaryNote'),
+        redownloadBtn: document.getElementById('redownloadBtn'),
+        sharePdfBtn: document.getElementById('sharePdfBtn'),
+
+        bottomCountText: document.getElementById('bottomCountText'),
+        bottomPresetText: document.getElementById('bottomPresetText'),
+        exportPdfBtn: document.getElementById('exportPdfBtn'),
+        exportBtnLabel: document.getElementById('exportBtnLabel'),
+
+        confirmModal: document.getElementById('confirmModal'),
+        cancelClearBtn: document.getElementById('cancelClearBtn'),
+        confirmClearBtn: document.getElementById('confirmClearBtn'),
+
+        previewModal: document.getElementById('previewModal'),
+        previewTitle: document.getElementById('previewTitle'),
+        previewMeta: document.getElementById('previewMeta'),
+        previewModalImg: document.getElementById('previewModalImg'),
+        closePreviewBtn: document.getElementById('closePreviewBtn'),
+
+        toastContainer: document.getElementById('toastContainer'),
+      };
+
+      // =========================================================================
+      // 3. UTILITY FUNCTIONS
+      // =========================================================================
+
+      /**
+       * Format bytes into human-readable KB / MB string.
+       */
+      function formatBytes(bytes) {
+        if (!bytes || bytes <= 0) return '0 KB';
+        if (bytes < 1024) return `${bytes} B`;
+        const kb = bytes / 1024;
+        if (kb < 1024) return `${kb.toFixed(kb >= 100 ? 0 : 1)} KB`;
+        const mb = kb / 1024;
+        return `${mb.toFixed(mb >= 10 ? 1 : 2)} MB`;
+      }
+
+      /**
+       * Generate default timestamped Vietnamese PDF filename.
+       */
+      function getDefaultFileName() {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const datePart = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
+        return `Tai_lieu_${datePart}`;
+      }
+
+      /**
+       * Sanitize user filename input so it is valid on iOS/Android/Windows.
+       */
+      function sanitizeFileName(rawName) {
+        const cleaned = (rawName || '')
+          .trim()
+          .replace(/\.pdf$/i, '')
+          .replace(/[\\/:*?"<>|]+/g, '_')
+          .replace(/\s+/g, '_');
+        return (cleaned || getDefaultFileName()) + '.pdf';
+      }
+
+      /**
+       * Show non-blocking floating toast message (replaces alert()).
+       */
+      function showToast(message, type = 'info') {
+        const colorClasses = {
+          info: 'bg-slate-900 text-white',
+          success: 'bg-emerald-600 text-white',
+          warning: 'bg-amber-500 text-white',
+          error: 'bg-rose-600 text-white',
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto max-w-md px-4 py-2.5 rounded-2xl shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 opacity-0 -translate-y-2 ${colorClasses[type] || colorClasses.info}`;
+        toast.textContent = message;
+        els.toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('opacity-0', '-translate-y-2');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', '-translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      /**
+       * Yield execution briefly so mobile browsers repaint UI & run GC smoothly.
+       */
+      function nextTick(ms = 16) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+
+      /**
+       * Load an Image element from a File via temporary ObjectURL.
+       * Always revokes the ObjectURL once decoded or errored to save mobile RAM.
+       */
+      function loadImageFromFile(file) {
+        return new Promise((resolve, reject) => {
+          const objectUrl = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            URL.revokeObjectURL(objectUrl);
+            resolve(img);
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(objectUrl);
+            reject(new Error(`Không thể đọc ảnh: ${file.name}`));
+          };
+          img.src = objectUrl;
+        });
+      }
+
+      /**
+       * Create a lightweight thumbnail (max 240px) upon upload so rendering
+       * 30-50 high-resolution mobile photos uses minimal memory and scrolls smoothly.
+       */
+      async function createThumbnail(file) {
+        const img = await loadImageFromFile(file);
+        const origW = img.naturalWidth || img.width;
+        const origH = img.naturalHeight || img.height;
+
+        const maxThumb = 240;
+        let thumbW = origW;
+        let thumbH = origH;
+        if (Math.max(origW, origH) > maxThumb) {
+          const scale = maxThumb / Math.max(origW, origH);
+          thumbW = Math.max(1, Math.round(origW * scale));
+          thumbH = Math.max(1, Math.round(origH * scale));
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = thumbW;
+        canvas.height = thumbH;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, thumbW, thumbH);
+        ctx.drawImage(img, 0, 0, thumbW, thumbH);
+
+        const thumbUrl = canvas.toDataURL('image/jpeg', 0.72);
+
+        // Immediately release canvas buffer memory
+        canvas.width = 0;
+        canvas.height = 0;
+
+        return { thumbUrl, width: origW, height: origH };
+      }
+
+      // =========================================================================
+      // 4. IMAGE MANAGEMENT (IMPORT, ROTATE, REORDER, DELETE)
+      // =========================================================================
+
+      /**
+       * Handle incoming files from input or drag-and-drop sequentially
+       * to avoid spiking mobile browser memory.
+       */
+      async function handleFiles(fileList) {
+        if (!fileList || fileList.length === 0) return;
+
+        const rawFiles = Array.from(fileList);
+        const validFiles = rawFiles.filter((f) => f.type.startsWith('image/'));
+        const skippedCount = rawFiles.length - validFiles.length;
+
+        if (validFiles.length === 0) {
+          showToast('Vui lòng chỉ chọn các tệp hình ảnh (JPG, PNG, WebP...)', 'warning');
+          return;
+        }
+
+        state.isImporting = true;
+        els.importingBanner.classList.remove('hidden');
+        els.importingBanner.classList.add('flex');
+        updateActionButtons();
+
+        let addedCount = 0;
+        let failedCount = 0;
+
+        for (let i = 0; i < validFiles.length; i++) {
+          const file = validFiles[i];
+          els.importingText.textContent = `Đang tối ưu xem trước ảnh ${i + 1}/${validFiles.length}...`;
+
+          try {
+            const { thumbUrl, width, height } = await createThumbnail(file);
+            state.images.push({
+              id: `${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
+              file,
+              name: file.name,
+              size: file.size,
+              thumbUrl,
+              width,
+              height,
+              rotation: 0, // 0, 90, 180, 270
+            });
+            addedCount++;
+          } catch (err) {
+            console.warn(err);
+            failedCount++;
+          }
+
+          // Yield every image so UI remains responsive on mobile
+          await nextTick(10);
+        }
+
+        state.isImporting = false;
+        els.importingBanner.classList.add('hidden');
+        els.importingBanner.classList.remove('flex');
+
+        renderImageList();
+        updateActionButtons();
+
+        if (addedCount > 0) {
+          showToast(`Đã thêm ${addedCount} ảnh vào danh sách`, 'success');
+        }
+        if (skippedCount > 0 || failedCount > 0) {
+          showToast(`Đã bỏ qua ${skippedCount + failedCount} tệp không hỗ trợ hoặc lỗi đọc ảnh`, 'warning');
+        }
+      }
+
+      function rotateImage(id) {
+        const item = state.images.find((img) => img.id === id);
+        if (!item) return;
+        item.rotation = (item.rotation + 90) % 360;
+        renderImageList();
+      }
+
+      function moveImage(index, direction) {
+        const targetIndex = index + direction;
+        if (targetIndex < 0 || targetIndex >= state.images.length) return;
+        const temp = state.images[index];
+        state.images[index] = state.images[targetIndex];
+        state.images[targetIndex] = temp;
+        renderImageList();
+      }
+
+      function deleteImage(id) {
+        state.images = state.images.filter((img) => img.id !== id);
+        renderImageList();
+        updateActionButtons();
+      }
+
+      function clearAllImages() {
+        state.images = [];
+        hideResultCard();
+        renderImageList();
+        updateActionButtons();
+        showToast('Đã xóa toàn bộ ảnh', 'info');
+      }
+
+      // =========================================================================
+      // 5. UI RENDERING
+      // =========================================================================
+
+      /**
+       * Render image cards with touch-friendly controls.
+       */
+      function renderImageList() {
+        const count = state.images.length;
+        const totalSize = state.images.reduce((sum, item) => sum + item.size, 0);
+
+        if (count === 0) {
+          els.emptyUploadZone.classList.remove('hidden');
+          els.imageListSection.classList.add('hidden');
+          els.imageGrid.innerHTML = '';
+          return;
+        }
+
+        els.emptyUploadZone.classList.add('hidden');
+        els.imageListSection.classList.remove('hidden');
+
+        els.imageCountBadge.textContent = `${count} ảnh`;
+        els.totalOriginalSizeLabel.textContent = `Tổng gốc: ${formatBytes(totalSize)}`;
+
+        const fragment = document.createDocumentFragment();
+
+        state.images.forEach((item, index) => {
+          const card = document.createElement('div');
+          card.className = 'bg-white rounded-2xl border border-slate-200/80 p-3 shadow-sm flex items-center gap-3 transition-all';
+
+          // Rotation CSS class
+          const rotMap = { 0: 'rotate-0', 90: 'rotate-90', 180: 'rotate-180', 270: '-rotate-90' };
+          const rotClass = rotMap[item.rotation] || 'rotate-0';
+          const grayClass = state.grayscale ? 'grayscale contrast-125' : '';
+
+          // Effective dimensions after rotation
+          const isSwapped = item.rotation === 90 || item.rotation === 270;
+          const effW = isSwapped ? item.height : item.width;
+          const effH = isSwapped ? item.width : item.height;
+
+          card.innerHTML = `
+            <!-- Thumbnail + Page Badge (Tap to preview) -->
+            <button
+              type="button"
+              data-action="preview"
+              data-index="${index}"
+              class="relative w-20 h-24 rounded-xl bg-slate-100 border border-slate-200/80 overflow-hidden shrink-0 flex items-center justify-center group focus:outline-none focus:ring-2 focus:ring-blue-500"
+              title="Chạm để xem lớn"
+            >
+              <img
+                src="${item.thumbUrl}"
+                alt="Trang ${index + 1}"
+                class="max-w-full max-h-full object-contain transition-transform duration-200 ${rotClass} ${grayClass}"
+                loading="lazy"
+              />
+              <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded-lg bg-slate-900/80 text-white text-[10px] font-bold leading-none shadow-sm">
+                ${index + 1}
+              </span>
+              ${item.rotation !== 0 ? `<span class="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-blue-600/90 text-white text-[9px] font-bold leading-none">${item.rotation}°</span>` : ''}
+            </button>
+
+            <!-- Info + Touch Controls -->
+            <div class="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
+              <div class="min-w-0">
+                <p class="text-xs sm:text-sm font-semibold text-slate-800 truncate" title="${escapeHtml(item.name)}">
+                  Trang ${index + 1} · ${escapeHtml(item.name)}
+                </p>
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[11px] text-slate-500">
+                  <span class="font-medium text-slate-600">${formatBytes(item.size)}</span>
+                  <span>•</span>
+                  <span>${effW}×${effH}px</span>
+                </div>
+              </div>
+
+              <!-- Action Row (Large touch targets for mobile) -->
+              <div class="flex items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1.5">
+                  <!-- Rotate 90 -->
+                  <button
+                    type="button"
+                    data-action="rotate"
+                    data-id="${item.id}"
+                    class="p-2 rounded-xl bg-slate-100 hover:bg-blue-50 hover:text-blue-600 active:bg-blue-100 text-slate-700 transition-colors"
+                    title="Xoay 90 độ"
+                    aria-label="Xoay 90 độ"
+                  >
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                  </button>
+
+                  <!-- Move Up / Prev -->
+                  <button
+                    type="button"
+                    data-action="up"
+                    data-index="${index}"
+                    ${index === 0 ? 'disabled' : ''}
+                    class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 disabled:opacity-35 disabled:pointer-events-none text-slate-700 transition-colors"
+                    title="Di chuyển lên"
+                    aria-label="Di chuyển lên"
+                  >
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+                    </svg>
+                  </button>
+
+                  <!-- Move Down / Next -->
+                  <button
+                    type="button"
+                    data-action="down"
+                    data-index="${index}"
+                    ${index === count - 1 ? 'disabled' : ''}
+                    class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 disabled:opacity-35 disabled:pointer-events-none text-slate-700 transition-colors"
+                    title="Di chuyển xuống"
+                    aria-label="Di chuyển xuống"
+                  >
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- Delete single -->
+                <button
+                  type="button"
+                  data-action="delete"
+                  data-id="${item.id}"
+                  class="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 active:bg-rose-200 text-rose-600 transition-colors"
+                  title="Xóa ảnh này"
+                  aria-label="Xóa ảnh này"
+                >
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `;
+
+          fragment.appendChild(card);
+        });
+
+        els.imageGrid.innerHTML = '';
+        els.imageGrid.appendChild(fragment);
+      }
+
+      /**
+       * Escape HTML entities for safe filename rendering.
+       */
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      /**
+       * Update sticky bottom bar summary & button disabled states.
+       */
+      function updateActionButtons() {
+        const count = state.images.length;
+        const totalSize = state.images.reduce((sum, item) => sum + item.size, 0);
+        const presetLabel = COMPRESSION_PRESETS[state.preset].label;
+        const pageLabel = state.pageSize === 'a4' ? 'A4' : 'Vừa ảnh';
+        const bwTag = state.grayscale ? ' • Đen trắng' : '';
+
+        if (count === 0) {
+          els.bottomCountText.textContent = 'Chưa chọn ảnh nào';
+        } else {
+          els.bottomCountText.textContent = `${count} ảnh • ${formatBytes(totalSize)} gốc`;
+        }
+        els.bottomPresetText.textContent = `${presetLabel} • ${pageLabel}${bwTag}`;
+
+        const disabled = count === 0 || state.isImporting || state.isExporting;
+        els.exportPdfBtn.disabled = disabled;
+
+        if (state.isExporting) {
+          els.exportBtnLabel.textContent = 'Đang xuất...';
+        } else {
+          els.exportBtnLabel.textContent = 'Xuất file PDF';
+        }
+      }
+
+      /**
+       * Sync segmented control visual active state.
+       */
+      function setSegmentedActive(containerEl, activeValue) {
+        const buttons = containerEl.querySelectorAll('.seg-btn');
+        buttons.forEach((btn) => {
+          const isSelected = String(btn.dataset.value) === String(activeValue);
+          if (isSelected) {
+            btn.className = 'seg-btn py-2 px-1.5 rounded-xl text-xs font-semibold bg-white text-blue-700 shadow-sm transition-all';
+          } else {
+            btn.className = 'seg-btn py-2 px-1.5 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900 transition-all';
+          }
+        });
+      }
+
+      /**
+       * Sync compression preset card active styling.
+       */
+      function setPresetActive(presetKey) {
+        const cards = els.presetGroup.querySelectorAll('.preset-card');
+        cards.forEach((card) => {
+          const isSelected = card.dataset.preset === presetKey;
+          if (isSelected) {
+            card.className = 'preset-card text-left p-3.5 rounded-2xl border-2 border-blue-600 bg-blue-50/50 transition-all flex flex-col justify-between gap-1.5 ring-2 ring-blue-600/15';
+          } else {
+            card.className = 'preset-card text-left p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-blue-300 transition-all flex flex-col justify-between gap-1.5';
+          }
+        });
+      }
+
+      // =========================================================================
+      // 6. CORE COMPRESSION & PDF GENERATION ENGINE (CANVAS + jsPDF)
+      // =========================================================================
+
+      /**
+       * Compress a single image using HTML5 Canvas:
+       * - Applies user rotation (0, 90, 180, 270)
+       * - Resizes longest edge to preset maxDimension
+       * - Draws on crisp white background (handles transparent PNGs cleanly)
+       * - Optionally converts to grayscale with slight document contrast boost
+       * - Exports compressed JPEG DataURL and frees Canvas memory immediately
+       */
+      async function compressImageForPdf(item, presetConfig, enableGrayscale) {
+        const img = await loadImageFromFile(item.file);
+        const origW = img.naturalWidth || img.width;
+        const origH = img.naturalHeight || img.height;
+
+        const rot = item.rotation % 360;
+        const isRotated90 = rot === 90 || rot === 270;
+
+        // Effective natural dimensions after rotation
+        const effW = isRotated90 ? origH : origW;
+        const effH = isRotated90 ? origW : origH;
+
+        // Calculate downscaled target dimensions
+        const maxDim = presetConfig.maxDimension;
+        let targetW = effW;
+        let targetH = effH;
+
+        if (Math.max(effW, effH) > maxDim) {
+          const scale = maxDim / Math.max(effW, effH);
+          targetW = Math.max(1, Math.round(effW * scale));
+          targetH = Math.max(1, Math.round(effH * scale));
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d', { willReadFrequently: enableGrayscale });
+
+        // High quality downsampling
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+
+        // Fill solid white background (prevents black background on transparent PNG/WebP)
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, targetW, targetH);
+
+        // Apply rotation around canvas center
+        ctx.save();
+        ctx.translate(targetW / 2, targetH / 2);
+        if (rot !== 0) {
+          ctx.rotate((rot * Math.PI) / 180);
+        }
+        const drawW = isRotated90 ? targetH : targetW;
+        const drawH = isRotated90 ? targetW : targetH;
+        ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.restore();
+
+        // Optional Grayscale + gentle contrast boost for crisp, ultra-light documents
+        if (enableGrayscale) {
+          const imageData = ctx.getImageData(0, 0, targetW, targetH);
+          const data = imageData.data;
+          const contrast = 1.20;   // +20% contrast for readable text
+          const brightness = 8;    // Slight brighten to whiten paper background
+
+          for (let i = 0; i < data.length; i += 4) {
+            // Standard Rec.601 luminance formula
+            const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+            let val = (lum - 128) * contrast + 128 + brightness;
+            if (val < 0) val = 0;
+            else if (val > 255) val = 255;
+            data[i] = val;
+            data[i + 1] = val;
+            data[i + 2] = val;
+          }
+          ctx.putImageData(imageData, 0, 0);
+        }
+
+        // Export JPEG DataURL at chosen quality
+        const jpegDataUrl = canvas.toDataURL('image/jpeg', presetConfig.quality);
+
+        // Explicitly release GPU/RAM canvas buffer immediately
+        ctx.clearRect(0, 0, targetW, targetH);
+        canvas.width = 0;
+        canvas.height = 0;
+
+        return {
+          dataUrl: jpegDataUrl,
+          width: targetW,
+          height: targetH,
+        };
+      }
+
+      /**
+       * Compute page format, orientation, and image placement box (in mm).
+       */
+      function computePageLayout(imgW, imgH, pageSizeMode, marginMm, orientationSetting) {
+        const isImgLandscape = imgW > imgH;
+
+        if (pageSizeMode === 'fit') {
+          // Fit page tightly to image aspect ratio at natural A4-equivalent reading width
+          const baseLongOrWidth = isImgLandscape ? 297 : 210;
+          const contentW = Math.max(20, baseLongOrWidth - 2 * marginMm);
+          const contentH = contentW * (imgH / imgW);
+          const pageW = contentW + 2 * marginMm;
+          const pageH = contentH + 2 * marginMm;
+          const pageOrient = pageW > pageH ? 'l' : 'p';
+
+          return {
+            format: [pageW, pageH],
+            orientation: pageOrient,
+            marginMm,
+          };
+        }
+
+        // Default A4 layout
+        let pageOrient = orientationSetting;
+        if (orientationSetting === 'auto') {
+          pageOrient = isImgLandscape ? 'l' : 'p';
+        }
+        return {
+          format: 'a4',
+          orientation: pageOrient,
+          marginMm,
+        };
+      }
+
+      /**
+       * Sequential PDF generation pipeline with real-time progress updates
+       * and strict per-page memory cleanup.
+       */
+      async function generatePdf() {
+        if (state.images.length === 0 || state.isExporting) return;
+
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('Thư viện tạo PDF đang tải, vui lòng thử lại sau vài giây.', 'error');
+          return;
+        }
+
+        state.isExporting = true;
+        updateActionButtons();
+        hideResultCard();
+        showProgressCard(0, state.images.length);
+
+        // Scroll progress card into view smoothly
+        els.progressCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        const { jsPDF } = window.jspdf;
+        const presetConfig = COMPRESSION_PRESETS[state.preset];
+        const totalImages = state.images.length;
+        const totalOriginalSize = state.images.reduce((sum, item) => sum + item.size, 0);
+
+        let doc = null;
+
+        try {
+          for (let i = 0; i < totalImages; i++) {
+            updateProgress(i + 1, totalImages, `Đang nén & ghép ảnh ${i + 1}/${totalImages}...`);
+            // Yield so mobile browser repaints progress bar before heavy canvas work
+            await nextTick(25);
+
+            const item = state.images[i];
+            const compressed = await compressImageForPdf(item, presetConfig, state.grayscale);
+
+            const layout = computePageLayout(
+              compressed.width,
+              compressed.height,
+              state.pageSize,
+              state.margin,
+              state.orientation
+            );
+
+            if (i === 0) {
+              doc = new jsPDF({
+                orientation: layout.orientation,
+                unit: 'mm',
+                format: layout.format,
+                compress: true,
+              });
+            } else {
+              doc.addPage(layout.format, layout.orientation);
+            }
+
+            // Read actual page size from jsPDF to guarantee accurate centering
+            const actualPageW = doc.internal.pageSize.getWidth();
+            const actualPageH = doc.internal.pageSize.getHeight();
+            const availW = Math.max(10, actualPageW - 2 * layout.marginMm);
+            const availH = Math.max(10, actualPageH - 2 * layout.marginMm);
+
+            // Fit proportionally (contain) within available margins
+            const imgRatio = compressed.width / compressed.height;
+            const boxRatio = availW / availH;
+
+            let drawW = availW;
+            let drawH = availH;
+            if (imgRatio > boxRatio) {
+              drawW = availW;
+              drawH = availW / imgRatio;
+            } else {
+              drawH = availH;
+              drawW = availH * imgRatio;
+            }
+
+            const posX = (actualPageW - drawW) / 2;
+            const posY = (actualPageH - drawH) / 2;
+
+            // Embed compressed JPEG stream directly into PDF
+            doc.addImage(compressed.dataUrl, 'JPEG', posX, posY, drawW, drawH);
+
+            // Help GC release large DataURL string before next iteration
+            compressed.dataUrl = null;
+          }
+
+          updateProgress(totalImages, totalImages, 'Đang hoàn tất đóng gói file PDF...');
+          await nextTick(30);
+
+          const pdfBlob = doc.output('blob');
+          const finalFileName = sanitizeFileName(els.fileNameInput.value);
+
+          // Revoke previous PDF Blob URL if any
+          if (state.lastResult && state.lastResult.url) {
+            URL.revokeObjectURL(state.lastResult.url);
+          }
+
+          const pdfUrl = URL.createObjectURL(pdfBlob);
+          state.lastResult = {
+            blob: pdfBlob,
+            url: pdfUrl,
+            fileName: finalFileName,
+            pdfSize: pdfBlob.size,
+            originalSize: totalOriginalSize,
+            pageCount: totalImages,
+          };
+
+          // Auto-trigger download
+          triggerFileDownload(pdfUrl, finalFileName);
+
+          // Show comparison summary card
+          hideProgressCard();
+          showResultCard(state.lastResult);
+          showToast('Đã tạo file PDF siêu nhẹ thành công!', 'success');
+
+        } catch (err) {
+          console.error('PDF Export Error:', err);
+          hideProgressCard();
+          showToast('Có lỗi khi tạo PDF. Hãy thử giảm số ảnh hoặc chọn chế độ Siêu nhẹ.', 'error');
+        } finally {
+          state.isExporting = false;
+          updateActionButtons();
+        }
+      }
+
+      /**
+       * Trigger browser file download via temporary anchor element.
+       */
+      function triggerFileDownload(blobUrl, fileName) {
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = fileName;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        setTimeout(() => {
+          document.body.removeChild(link);
+        }, 250);
+      }
+
+      // =========================================================================
+      // 7. PROGRESS & RESULT CARD HELPERS
+      // =========================================================================
+
+      function showProgressCard(current, total) {
+        els.progressCard.classList.remove('hidden');
+        updateProgress(current, total, `Đang chuẩn bị nén ${total} ảnh...`);
+      }
+
+      function updateProgress(current, total, text) {
+        const pct = total > 0 ? Math.min(100, Math.round((current / total) * 100)) : 0;
+        els.progressStatusText.textContent = text;
+        els.progressPercent.textContent = `${pct}%`;
+        els.progressBarFill.style.width = `${pct}%`;
+      }
+
+      function hideProgressCard() {
+        els.progressCard.classList.add('hidden');
+      }
+
+      function showResultCard(result) {
+        els.resultFileName.textContent = result.fileName;
+        els.resultOrigSize.textContent = formatBytes(result.originalSize);
+        els.resultPdfSize.textContent = formatBytes(result.pdfSize);
+        els.resultPageCount.textContent = `${result.pageCount} trang`;
+
+        const savedBytes = result.originalSize - result.pdfSize;
+        const savedPct = result.originalSize > 0
+          ? Math.round((savedBytes / result.originalSize) * 100)
+          : 0;
+
+        if (savedPct > 0) {
+          els.resultSavedBadge.textContent = `Tiết kiệm ${savedPct}%`;
+          els.resultSavedBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-sm shrink-0';
+          els.resultSummaryNote.textContent = `Đã giảm được ${formatBytes(savedBytes)} so với ảnh gốc. Nếu trình duyệt điện thoại chặn tải tự động, hãy bấm nút bên dưới.`;
+        } else {
+          els.resultSavedBadge.textContent = 'Hoàn tất';
+          els.resultSavedBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full bg-blue-600 text-white text-xs font-bold shadow-sm shrink-0';
+          els.resultSummaryNote.textContent = 'Ảnh gốc của bạn đã được nén rất nhỏ sẵn. Bấm nút bên dưới nếu trình duyệt chưa tự tải file.';
+        }
+
+        // Enable Web Share button if supported on mobile browser
+        const canSharePdf = checkWebShareSupport(result.blob, result.fileName);
+        if (canSharePdf) {
+          els.sharePdfBtn.classList.remove('hidden');
+          els.sharePdfBtn.classList.add('inline-flex');
+        } else {
+          els.sharePdfBtn.classList.add('hidden');
+          els.sharePdfBtn.classList.remove('inline-flex');
+        }
+
+        els.resultCard.classList.remove('hidden');
+        els.resultCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      function hideResultCard() {
+        els.resultCard.classList.add('hidden');
+      }
+
+      function checkWebShareSupport(blob, fileName) {
+        try {
+          if (!navigator.share || !navigator.canShare) return false;
+          const testFile = new File([blob], fileName, { type: 'application/pdf' });
+          return navigator.canShare({ files: [testFile] });
+        } catch {
+          return false;
+        }
+      }
+
+      // =========================================================================
+      // 8. FULLSCREEN PREVIEW MODAL
+      // =========================================================================
+
+      function openPreviewModal(index) {
+        const item = state.images[index];
+        if (!item) return;
+
+        if (state.previewObjectUrl) {
+          URL.revokeObjectURL(state.previewObjectUrl);
+        }
+        state.previewObjectUrl = URL.createObjectURL(item.file);
+
+        els.previewTitle.textContent = `Trang ${index + 1} · ${item.name}`;
+        els.previewMeta.textContent = `${formatBytes(item.size)} • ${item.width}×${item.height}px${item.rotation ? ` • Xoay ${item.rotation}°` : ''}`;
+        els.previewModalImg.src = state.previewObjectUrl;
+
+        const rotMap = { 0: 'rotate-0', 90: 'rotate-90', 180: 'rotate-180', 270: '-rotate-90' };
+        els.previewModalImg.className = `max-h-[75vh] max-w-[85vw] object-contain rounded-xl transition-transform duration-200 ${rotMap[item.rotation] || 'rotate-0'} ${state.grayscale ? 'grayscale contrast-125' : ''}`;
+
+        els.previewModal.classList.remove('hidden');
+        els.previewModal.classList.add('flex');
+      }
+
+      function closePreviewModal() {
+        els.previewModal.classList.add('hidden');
+        els.previewModal.classList.remove('flex');
+        els.previewModalImg.src = '';
+        if (state.previewObjectUrl) {
+          URL.revokeObjectURL(state.previewObjectUrl);
+          state.previewObjectUrl = null;
+        }
+      }
+
+      // =========================================================================
+      // 9. EVENT LISTENERS
+      // =========================================================================
+
+      // Trigger file picker
+      const openFilePicker = () => {
+        if (state.isExporting) return;
+        els.fileInput.value = ''; // Allow re-selecting same files
+        els.fileInput.click();
+      };
+
+      els.emptyUploadZone.addEventListener('click', openFilePicker);
+      els.emptySelectBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openFilePicker();
+      });
+      els.addMoreBtn.addEventListener('click', openFilePicker);
+
+      els.fileInput.addEventListener('change', (e) => {
+        handleFiles(e.target.files);
+      });
+
+      // Desktop Drag & Drop anywhere on window
+      let dragCounter = 0;
+      window.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragCounter++;
+        if (e.dataTransfer && e.dataTransfer.types && Array.from(e.dataTransfer.types).includes('Files')) {
+          els.dragOverlay.classList.remove('hidden');
+          els.dragOverlay.classList.add('flex');
+        }
+      });
+
+      window.addEventListener('dragover', (e) => {
+        e.preventDefault();
+      });
+
+      window.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dragCounter--;
+        if (dragCounter <= 0) {
+          dragCounter = 0;
+          els.dragOverlay.classList.add('hidden');
+          els.dragOverlay.classList.remove('flex');
+        }
+      });
+
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragCounter = 0;
+        els.dragOverlay.classList.add('hidden');
+        els.dragOverlay.classList.remove('flex');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          handleFiles(e.dataTransfer.files);
+        }
+      });
+
+      // Delegated events on Image Grid (Rotate, Move Up/Down, Delete, Preview)
+      els.imageGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn || state.isExporting) return;
+
+        const action = btn.dataset.action;
+        if (action === 'rotate') {
+          rotateImage(btn.dataset.id);
+        } else if (action === 'up') {
+          moveImage(Number(btn.dataset.index), -1);
+        } else if (action === 'down') {
+          moveImage(Number(btn.dataset.index), 1);
+        } else if (action === 'delete') {
+          deleteImage(btn.dataset.id);
+        } else if (action === 'preview') {
+          openPreviewModal(Number(btn.dataset.index));
+        }
+      });
+
+      // Clear All Confirmation Modal
+      els.clearAllBtn.addEventListener('click', () => {
+        if (state.images.length === 0 || state.isExporting) return;
+        els.confirmModal.classList.remove('hidden');
+        els.confirmModal.classList.add('flex');
+      });
+
+      const closeConfirmModal = () => {
+        els.confirmModal.classList.add('hidden');
+        els.confirmModal.classList.remove('flex');
+      };
+
+      els.cancelClearBtn.addEventListener('click', closeConfirmModal);
+      els.confirmModal.addEventListener('click', (e) => {
+        if (e.target === els.confirmModal) closeConfirmModal();
+      });
+      els.confirmClearBtn.addEventListener('click', () => {
+        closeConfirmModal();
+        clearAllImages();
+      });
+
+      // Preview modal close
+      els.closePreviewBtn.addEventListener('click', closePreviewModal);
+      els.previewModal.addEventListener('click', (e) => {
+        if (e.target === els.previewModal) closePreviewModal();
+      });
+
+      // Compression Preset selection
+      els.presetGroup.addEventListener('click', (e) => {
+        const card = e.target.closest('.preset-card');
+        if (!card) return;
+        state.preset = card.dataset.preset;
+        setPresetActive(state.preset);
+        updateActionButtons();
+      });
+
+      // Grayscale toggle
+      els.grayscaleToggle.addEventListener('change', (e) => {
+        state.grayscale = e.target.checked;
+        renderImageList(); // Reflect live grayscale preview on thumbnails
+        updateActionButtons();
+      });
+
+      // Page Size segmented buttons
+      els.pageSizeGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        state.pageSize = btn.dataset.value;
+        setSegmentedActive(els.pageSizeGroup, state.pageSize);
+        updateActionButtons();
+      });
+
+      // Margin segmented buttons
+      els.marginGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        state.margin = Number(btn.dataset.value);
+        setSegmentedActive(els.marginGroup, state.margin);
+      });
+
+      // Orientation segmented buttons
+      els.orientationGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        state.orientation = btn.dataset.value;
+        setSegmentedActive(els.orientationGroup, state.orientation);
+      });
+
+      // Primary Export PDF CTA
+      els.exportPdfBtn.addEventListener('click', generatePdf);
+
+      // Re-download PDF button
+      els.redownloadBtn.addEventListener('click', () => {
+        if (!state.lastResult) return;
+        triggerFileDownload(state.lastResult.url, state.lastResult.fileName);
+        showToast('Đang tải lại file PDF...', 'info');
+      });
+
+      // Mobile Web Share API button
+      els.sharePdfBtn.addEventListener('click', async () => {
+        if (!state.lastResult) return;
+        try {
+          const pdfFile = new File([state.lastResult.blob], state.lastResult.fileName, {
+            type: 'application/pdf',
+          });
+          await navigator.share({
+            title: state.lastResult.fileName,
+            files: [pdfFile],
+          });
+        } catch (err) {
+          if (err && err.name !== 'AbortError') {
+            showToast('Không thể chia sẻ trực tiếp, hãy dùng nút Tải lại file PDF.', 'warning');
+          }
+        }
+      });
+
+      // Cleanup ObjectURLs on page unload
+      window.addEventListener('beforeunload', () => {
+        if (state.lastResult && state.lastResult.url) {
+          URL.revokeObjectURL(state.lastResult.url);
+        }
+        if (state.previewObjectUrl) {
+          URL.revokeObjectURL(state.previewObjectUrl);
+        }
+      });
+
+      // =========================================================================
+      // 10. INITIALIZATION
+      // =========================================================================
+      els.fileNameInput.value = getDefaultFileName();
+      setPresetActive(state.preset);
+      setSegmentedActive(els.pageSizeGroup, state.pageSize);
+      setSegmentedActive(els.marginGroup, state.margin);
+      setSegmentedActive(els.orientationGroup, state.orientation);
+      updateActionButtons();
+    })();
+  </script>
+</body>
+</html>
